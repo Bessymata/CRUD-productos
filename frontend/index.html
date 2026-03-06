@@ -6,21 +6,86 @@
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
 
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+
+body{
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+min-height:100vh;
+}
+
+.box{
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.15);
+}
+
+.title{
+color:white;
+}
+
+.subtitle{
+color:white;
+}
+
+.table{
+border-radius:10px;
+overflow:hidden;
+}
+
+.table tbody tr:hover{
+background:#f1f7ff;
+transition:0.3s;
+}
+
+.button{
+transition:0.2s;
+}
+
+.button:hover{
+transform:scale(1.05);
+}
+
+.search-box{
+margin-bottom:15px;
+}
+
+.counter{
+margin-bottom:10px;
+font-weight:bold;
+}
+
+</style>
+
 </head>
 <body>
 
 <section class="section">
+
 <div class="container">
 
-<h1 class="title has-text-centered">CRUD Productos</h1>
+<h1 class="title has-text-centered">
+<i class="fa-solid fa-store"></i>
+Sistema CRUD de Productos
+</h1>
+
+<p class="subtitle has-text-centered">
+Gestión de inventario
+</p>
 
 <div class="columns">
 
 <!-- FORMULARIO -->
+
 <div class="column is-4">
+
 <div class="box">
 
-<h2 class="subtitle">Agregar / Editar Producto</h2>
+<h2 class="title is-5">
+<i class="fa-solid fa-plus-circle"></i>
+Agregar Producto
+</h2>
 
 <form id="form">
 
@@ -28,51 +93,108 @@
 
 <div class="field">
 <label class="label">Nombre</label>
-<div class="control">
-<input class="input" type="text" id="name" placeholder="Nombre">
+<div class="control has-icons-left">
+
+<input class="input" id="name" required placeholder="Nombre del producto">
+
+<span class="icon is-left">
+<i class="fa-solid fa-tag"></i>
+</span>
+
+</div>
+</div>
+
+<div class="field">
+<label class="label">Categoría</label>
+<div class="control has-icons-left">
+
+<input class="input" id="category" placeholder="Categoría">
+
+<span class="icon is-left">
+<i class="fa-solid fa-layer-group"></i>
+</span>
+
 </div>
 </div>
 
 <div class="field">
 <label class="label">Descripción</label>
-<div class="control">
-<input class="input" type="text" id="description" placeholder="Descripción">
+<div class="control has-icons-left">
+
+<input class="input" id="description" placeholder="Descripción">
+
+<span class="icon is-left">
+<i class="fa-solid fa-align-left"></i>
+</span>
+
 </div>
 </div>
 
 <div class="field">
 <label class="label">Precio</label>
-<div class="control">
-<input class="input" type="number" id="price" placeholder="Precio">
+<div class="control has-icons-left">
+
+<input class="input" id="price" type="number" required placeholder="Precio">
+
+<span class="icon is-left">
+<i class="fa-solid fa-dollar-sign"></i>
+</span>
+
 </div>
 </div>
 
-<div class="control">
-<button class="button is-primary is-fullwidth">
+<button class="button is-success is-fullwidth">
+
+<i class="fa-solid fa-save"></i>
 Guardar
+
 </button>
-</div>
 
 </form>
 
 </div>
+
 </div>
 
-<!-- LISTA -->
+<!-- TABLA -->
+
 <div class="column">
 
 <div class="box">
 
-<h2 class="subtitle">Lista de Productos</h2>
+<h2 class="title is-5">
+<i class="fa-solid fa-boxes"></i>
+Lista de Productos
+</h2>
 
-<table class="table is-fullwidth is-striped">
-<thead>
+<div class="counter" id="contador"></div>
+
+<div class="search-box">
+
+<div class="control has-icons-left">
+
+<input class="input" id="buscar" placeholder="Buscar producto...">
+
+<span class="icon is-left">
+<i class="fa-solid fa-search"></i>
+</span>
+
+</div>
+
+</div>
+
+<table class="table is-fullwidth is-striped is-hoverable">
+
+<thead class="has-background-link-light">
+
 <tr>
-<th>Nombre</th>
+<th>Producto</th>
+<th>Categoría</th>
 <th>Descripción</th>
 <th>Precio</th>
 <th>Acciones</th>
 </tr>
+
 </thead>
 
 <tbody id="lista"></tbody>
@@ -86,44 +208,82 @@ Guardar
 </div>
 
 </div>
+
 </section>
 
 <script>
 
-const API = "/api/products";
+const API="/api/products";
 
-const lista = document.getElementById("lista");
-const form = document.getElementById("form");
+const lista=document.getElementById("lista");
+const form=document.getElementById("form");
 
-const idInput = document.getElementById("productId");
-const nameInput = document.getElementById("name");
-const descInput = document.getElementById("description");
-const priceInput = document.getElementById("price");
+const idInput=document.getElementById("productId");
+const nameInput=document.getElementById("name");
+const categoryInput=document.getElementById("category");
+const descInput=document.getElementById("description");
+const priceInput=document.getElementById("price");
+
+const buscador=document.getElementById("buscar");
+const contador=document.getElementById("contador");
+
+let productos=[];
 
 async function cargarProductos(){
 
-const res = await fetch(API);
-const data = await res.json();
+const res=await fetch(API);
+productos=await res.json();
+
+mostrarProductos(productos);
+
+}
+
+function mostrarProductos(data){
 
 lista.innerHTML="";
 
-data.forEach(p => {
+contador.innerHTML="Total productos: "+data.length;
 
-const tr = document.createElement("tr");
+data.forEach(p=>{
 
-tr.innerHTML = `
-<td>${p.name}</td>
-<td>${p.description ?? ""}</td>
-<td>$${p.price}</td>
+const tr=document.createElement("tr");
+
+tr.innerHTML=`
+
+<td><strong>${p.name}</strong></td>
+
 <td>
-<button class="button is-small is-warning" onclick="editar(${p.id},'${p.name}','${p.description}',${p.price})">
-Editar
+<span class="tag is-info">
+${p.category ?? ""}
+</span>
+</td>
+
+<td>${p.description ?? ""}</td>
+
+<td>
+<span class="tag is-success">
+$${p.price}
+</span>
+</td>
+
+<td>
+
+<button class="button is-small is-warning"
+onclick="editar(${p.id},'${p.name}','${p.category}','${p.description}',${p.price})">
+
+<i class="fa-solid fa-pen"></i>
+
 </button>
 
-<button class="button is-small is-danger" onclick="eliminar(${p.id})">
-Eliminar
+<button class="button is-small is-danger"
+onclick="eliminar(${p.id})">
+
+<i class="fa-solid fa-trash"></i>
+
 </button>
+
 </td>
+
 `;
 
 lista.appendChild(tr);
@@ -132,14 +292,27 @@ lista.appendChild(tr);
 
 }
 
-form.addEventListener("submit", async (e)=>{
+buscador.addEventListener("keyup",()=>{
+
+const texto=buscador.value.toLowerCase();
+
+const filtrados=productos.filter(p=>
+p.name.toLowerCase().includes(texto)
+);
+
+mostrarProductos(filtrados);
+
+});
+
+form.addEventListener("submit",async(e)=>{
 
 e.preventDefault();
 
-const id = idInput.value;
+const id=idInput.value;
 
-const producto = {
+const producto={
 name:nameInput.value,
+category:categoryInput.value,
 description:descInput.value,
 price:Number(priceInput.value)
 };
@@ -148,7 +321,7 @@ if(id){
 
 await fetch(API+"/"+id,{
 method:"PUT",
-headers:{ "Content-Type":"application/json"},
+headers:{'Content-Type':'application/json'},
 body:JSON.stringify(producto)
 });
 
@@ -156,7 +329,7 @@ body:JSON.stringify(producto)
 
 await fetch(API,{
 method:"POST",
-headers:{ "Content-Type":"application/json"},
+headers:{'Content-Type':'application/json'},
 body:JSON.stringify(producto)
 });
 
@@ -169,10 +342,11 @@ cargarProductos();
 
 });
 
-function editar(id,name,description,price){
+function editar(id,name,category,description,price){
 
 idInput.value=id;
 nameInput.value=name;
+categoryInput.value=category;
 descInput.value=description;
 priceInput.value=price;
 
@@ -180,11 +354,12 @@ priceInput.value=price;
 
 async function eliminar(id){
 
-await fetch(API+"/"+id,{
-method:"DELETE"
-});
+if(confirm("¿Eliminar producto?")){
 
+await fetch(API+"/"+id,{method:"DELETE"});
 cargarProductos();
+
+}
 
 }
 
